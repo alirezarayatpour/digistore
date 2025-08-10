@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Livewire\Home\Users;
+
+use App\Models\Admin\Log;
+use Carbon\Carbon;
+use App\Models\User;
+use Livewire\Component;
+use App\Models\Home\Token;
+
+class ForgetVerifyPassword extends Component
+{
+    public $user;
+    public $token;
+    public $code;
+
+    protected $rules = [
+        'code' => 'required',
+    ];
+
+    public function mount($id)
+    {
+        $this->user = User::findOrFail($id);
+        $this->token = Token::where('user_id', $id)->latest()->first();
+    }
+
+    public function verifyCode()
+    {
+        $this->validate();
+        if($this->token->code == $this->code)
+        {
+            if($this->token->expired_at > Carbon::now()) {
+                $this->user->update([
+                    'mobile_verified_at' => now(),
+                ]);
+                Log::logWritter('update' , 'موبایل کاربر تائید شد - ' . $this->user->name);
+
+                //TODO
+                return to_route('change.password', $this->user->id);
+
+                //TODO
+
+            }
+
+            else {
+                //TODO
+
+                //!Show Button Repeat Send Sms
+                $this->dispatch('toast', 'error', 'کد تائید منقضی شده است!'.'<br/>'.'بر روی دکمه ارسال مجدد کلیک کنید.');
+            }
+        }
+
+        else {
+            $this->dispatch('toast', 'error', 'کد تائیدیه اشتباه است!');
+        }
+    }
+
+    public function resendSms($id)
+    {
+        $user = User::find($id);
+        $code = random_int(1000, 9999);
+        Token::tokenCreate($user->id, $code, 'register');
+        Log::logWritter('resendSms' , 'کد تائید برای کاربر مجدد پیامک شد - ' . $user->name . 'کد تائید: ' . $code);
+
+        return $this->redirect(request()->header('Referer'));
+    }
+
+    public function render()
+    {
+        $user = $this->user;
+        return view('livewire.home.users.forget-verify-password', compact('user'))->layout('layouts.auth');
+    }
+}

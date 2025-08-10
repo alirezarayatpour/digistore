@@ -1,0 +1,52 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::connection('mysql-products')->create('attributes', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->boolean('isActive')->default(1);
+            $table->boolean('isFilter')->default(0);
+            $table->softDeletes();
+            $table->timestamps();
+        });
+
+        Schema::connection('mysql-products')->create('attribute_values', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('attribute_id');
+            $table->foreign('attribute_id')->references('id')->on('attributes')->cascadeOnDelete();
+            $table->string('value');
+            $table->softDeletes();
+            $table->timestamps();
+        });
+
+        Schema::connection('mysql-products')->create('attribute_product', function (Blueprint $table) {
+            $table->unsignedBigInteger('attribute_id');
+            $table->foreign('attribute_id')->references('id')->on('attributes');
+            $table->unsignedBigInteger('product_id');
+            $table->foreign('product_id')->references('id')->on('products');
+            $table->unsignedBigInteger('value_id');
+            $table->foreign('value_id')->references('id')->on('attribute_values');
+            $table->primary(['attribute_id' ,'product_id' ,'value_id']);
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::connection('mysql-products')->dropIfExists('attribute_product');
+        Schema::connection('mysql-products')->dropIfExists('attribute_values');
+        Schema::connection('mysql-products')->dropIfExists('attributes');
+    }
+};
